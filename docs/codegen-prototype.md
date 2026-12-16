@@ -15,6 +15,9 @@ accepted automation.
 **Playwright is not required to use the main recorder.** Both paths currently
 use installed Google Chrome, but they have separate sessions, outputs, and limits.
 See the [architecture](architecture.md) for the main implementation.
+The [CLI reference](cli-reference.md#experimental-directives) specifies both
+experimental directives, their result fields, and failure/exit behavior. Consumers
+must not use Codegen to fill gaps in the main recording lifecycle contract.
 
 | Capability | Main recorder | Codegen prototype |
 | --- | --- | --- |

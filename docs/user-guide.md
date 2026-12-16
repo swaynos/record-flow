@@ -227,9 +227,11 @@ Run commands from the checkout root with:
 .venv/bin/python src/record_flow.py --help
 ```
 
-The following table describes the existing CLI, not future MCP tool names.
-Successful commands print JSON. Argument errors exit nonzero. Ordinary handled
-runtime failures also exit nonzero and print an error.
+The [CLI reference](cli-reference.md) is the authoritative command specification,
+including argument types, output fields, exit statuses, retries, and proposed
+extensions. The following table is an operating overview of existing commands.
+Commands print JSON results; help, errors, and native build output have different
+rules. In particular, automatic native build messages can precede `record` JSON.
 
 | Command and arguments | Result and restrictions |
 | --- | --- |
@@ -254,6 +256,133 @@ There is no public CLI command to start capture, select audio, list recordings,
 repair files, or invoke recovery. Underscore-prefixed commands are internal.
 See the [Codegen instructions](codegen-prototype.md#run-the-experiment)
 before using experimental commands.
+
+## Consumer integration
+
+A consuming application or AI agent should call the public CLI, not import
+recorder modules or send private socket requests. Keep the recorder's dependencies,
+browser session, native app, private state, and output in its own installation.
+Use the [CLI reference](cli-reference.md) to interpret each directive.
+
+### Add a thin launcher
+
+After installing Record Flow, a consumer can save this example as
+`scripts/record-flow.sh` in its **own** project and make it executable.
+This is a copyable example, not a script installed by this repository:
+
+```sh
+#!/bin/sh
+set -eu
+
+root="${RECORD_FLOW_HOME:-$HOME/Git/record-flow}"
+python="$root/.venv/bin/python"
+cli="$root/src/record_flow.py"
+
+if [ ! -d "$root" ]; then
+    echo "Record Flow checkout not found: $root" >&2
+    exit 1
+fi
+if [ ! -x "$python" ]; then
+    echo "Record Flow Python interpreter not found: $python" >&2
+    exit 1
+fi
+if [ ! -f "$cli" ]; then
+    echo "Record Flow CLI not found: $cli" >&2
+    exit 1
+fi
+
+cd "$root"
+exec "$python" "$cli" "$@"
+```
+
+`RECORD_FLOW_HOME` is an example launcher override, **not** a recorder environment
+setting. Use an absolute path for it. The default is `"$HOME/Git/record-flow"`.
+Run `chmod +x scripts/record-flow.sh` in the consuming project after creating it.
+
+The checks report missing prerequisites on stderr with exit `1`; they do not
+install anything. `"$@"` preserves argument boundaries, including spaces in names
+and paths. `exec` replaces the launcher with Python, preserving the invoked
+command's stdout, stderr, and exit status. The launcher adds no JSON envelope and
+does not filter native build messages. A failed `cd` exits before invocation.
+
+Because it changes directory, a relative `verify` path is relative to the
+**Record Flow checkout**, not the consuming project. Prefer the absolute
+`outputDirectory` from `status`. Do not construct output paths from a display
+name: names are normalized and directories can receive collision suffixes.
+
+The launcher does not record, sign in, share cookies, or install dependencies.
+The forwarded directive determines effects; for example, `record` can build/open
+the native application and prepare Chrome without starting capture.
+
+### Complete a consumer workflow
+
+From the consuming project, with its launcher already configured:
+
+1. Check prerequisites and read all diagnostics, not just the process status:
+
+   ```sh
+   ./scripts/record-flow.sh doctor
+   ```
+
+   `ready: true` does not prove the native build, live browser, or microphone.
+   Resolve missing dependencies using the installation procedure.
+
+2. Prepare one explicitly named session:
+
+   ```sh
+   ./scripts/record-flow.sh record --flow "Daily Bronze Upgrade"
+   ```
+
+   Expect exit `0` and the preparation result containing `recordingStarted: false`.
+   If stdout is not one JSON document, check the documented native-build caveat.
+   A failure can occur after the browser or queued name has changed.
+
+3. Hand control to the person. They navigate and sign in before capture, select
+   **Audio Input**, choose **New Recording**, demonstrate the workflow, use native
+   **Pause**/**Resume**, and click the menu-bar stop icon once. Wait for the native
+   saved/partial result. Do not poll or operate the browser while they demonstrate.
+
+4. After the person says they have finished, inspect:
+
+   ```sh
+   ./scripts/record-flow.sh status
+   ```
+
+   Check `state`, `recordingId`, and `outputDirectory` for the intended recording.
+   Do not mistake a previous result path or `service: ready` for completed capture.
+   If the service is absent, report unavailable status; preserve known files.
+   A `failed`, `recovered`, or uncertain result remains partial/unknown.
+
+5. Validate the reported directory, replacing this example:
+
+   ```sh
+   ./scripts/record-flow.sh verify "/absolute/path/to/recording"
+   ```
+
+   Read exit status and output separately. Success gives `valid: true` and media
+   metadata. A handled validation failure gives text on stderr and exit `1`, not
+   necessarily JSON. Keep partial files even when validation rejects them.
+   The person reviews local video and optional external `commentary.wav`; neither
+   a saved label nor a pass proves complete coverage or business success.
+
+6. For another workflow, reuse the session with native **New Recording**. If a new
+   explicit name is needed, invoke `record --flow NAME` only after returning idle.
+   Close only when the user requests it and no recording is active:
+
+   ```sh
+   ./scripts/record-flow.sh close
+   ```
+
+   `state: closing` acknowledges shutdown; it does not prove every process exited.
+   Native **Close Browser Session** also exits the controller.
+
+The consumer owns locating the checkout, forwarding arguments, interpreting
+outputs/states, protecting sensitive metadata, and respecting human control.
+Record Flow owns capture, its dependencies, private state, artifacts, and
+validation. Do not compensate for missing CLI capabilities with internal requests.
+After a timeout, inspect before retrying; there is no duplicate-request guarantee.
+Proposed discovery/inspection directives are documented in
+[future CLI capabilities](cli-reference.md#proposed-directives), not available yet.
 
 ## Failure and recovery
 

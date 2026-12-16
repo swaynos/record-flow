@@ -42,10 +42,10 @@ identify what can be checked; they do not imply a fresh execution.
 | US-014 | Native microphone fixture closure | Fixture exit code 0, absent controller and socket; CLI acknowledgement alone is weaker |
 | US-015 | Recorded `doctor` and `_desktop-info`; [CLI source](../src/record_flow.py) | Local diagnostics and checkout-owned paths; `ready` excludes native-build and ignored-output checks |
 | US-016 | [Format reference](recording-format.md), artifact/privacy/validator source | Documentary contract and filtering logic; no automatic media privacy or outcome review |
-| US-017 | Local directory/manifest foundation only | Proposed; no discovery/MCP API or acceptance evidence |
-| US-018 | Manifest foundation only | Proposed; no MCP metadata API or acceptance evidence |
-| US-019 | Action/snapshot file foundation only | Proposed; no MCP retrieval or accepted end-to-end reconstruction |
-| US-020 | Gap metadata and validator foundation only | Proposed; no comprehensive MCP coverage-report interface |
+| US-017 | Local directory/manifest foundation only | Proposed `list`; no discovery CLI or acceptance evidence |
+| US-018 | Manifest foundation only | Proposed `inspect`; no metadata CLI or acceptance evidence |
+| US-019 | Action/snapshot file foundation only | Proposed `actions`; no CLI retrieval or accepted end-to-end reconstruction |
+| US-020 | Gap metadata and validator foundation only | Proposed `gaps`; no comprehensive CLI coverage-report interface |
 
 ## Outstanding acceptance
 
@@ -92,16 +92,19 @@ under ignored `recordings/mic-check-*`. It does not test paused narration.
 The normal recorder itself does not need desktop screen-capture permission.
 Do not run either native harness merely to check documentation.
 
-## Documentation review — 2026-12-15
+## Earlier documentation review — 2026-12-15
 
 This is a documentation-only self-review, not an independent user study or
 new product acceptance run.
+It describes the previous documentation revision at `0ec3a59`, including a
+now-retired interface proposal. Counts and reader checks below are historical;
+the CLI-first revision has its own review below.
 
 | Reader | Reading path and questions checked | Result |
 | --- | --- | --- |
 | New user | [README](../README.md) → [first recording](user-guide.md#first-recording) → [failure guidance](user-guide.md#failure-and-recovery). What is the utility for? What must I install? What starts capture? Where are files? How do I validate and close? | The purpose precedes installation. The procedure covers preparation, optional sign-in/audio, native start/pause/resume/stop, Finder, verification, paired media, reuse, and closure. No source reading is required. |
 | Maintainer | [Architecture](architecture.md) → [format](recording-format.md) → [Codegen](codegen-prototype.md). Why Selenium? Is Chrome bundled? Which component records audio? Why Playwright? | Dependency responsibilities and source paths are explicit. Installed Chrome, native microphone handling, and the separate optional experiment are distinguished. Current and historical evidence are separate. |
-| MCP developer | [Stories](user-stories.md) → [state reference](architecture.md#state-reference) → [candidate tools](mcp-design.md#candidate-capabilities) → [evidence semantics](recording-format.md#validation-and-evidence-limits). What exists? What is missing? What requires human action? | Twenty stable stories map to current capabilities and proposed tools. The native audio bridge, authority/access rules, bounded retrieval, unknown outcomes, and missing APIs are identified rather than presented as implemented. |
+| Future interface developer (prior proposal) | Stories → state reference → the then-proposed tool contracts → evidence semantics. What exists? What is missing? What requires human action? | Twenty stable stories mapped to capabilities and proposed tools. The native audio bridge, access rules, bounded retrieval, unknown outcomes, and missing APIs were identified rather than presented as implemented. The proposal is retained in Git history, not an active dependency. |
 
 Static checks performed for this update:
 
@@ -119,9 +122,70 @@ Static checks performed for this update:
 - Run `git diff --check` and inspect the tracked/untracked change inventory.
   The update contains only Markdown documentation. `docs/migration.md` is excluded.
 
-The documentation describes unimplemented MCP work but does not implement it.
+That earlier revision described unimplemented MCP work but did not implement it.
 No runtime code, dependency, recording, or original source project is changed.
-No commit or publication is part of this update.
+The earlier documentation was subsequently committed at `0ec3a59`; the review
+itself did not execute a commit or publication.
+
+## CLI-first documentation review — 2026-12-15
+
+**Scope:** Markdown changes based on `0ec3a59`. This is static verification and
+documentation-only self-review, not an independent user study, runtime test, or
+live acceptance run. The former interface proposal is replaced by the
+[CLI reference](cli-reference.md). Its useful user-facing requirements are
+retained as proposed CLI capabilities, not implemented behavior.
+
+### Contract checks
+
+Source and Python AST inspection established:
+
+- All ten public directives have reference entries. Six argument declarations
+  cover three named options and the two commands' directory positionals.
+  Required/repeatable Codegen options and private-command boundaries match source.
+- The reference covers four preparation fields, thirteen base recorder fields,
+  conditional recorder error/resume segment index, service enrichment, seventeen
+  main validation fields, six Codegen result fields, eight Codegen validation
+  fields, and nine diagnostic checks.
+- The eight CLI JSON examples/excerpt groups use the source field sets. Excerpts
+  are labeled; real invocations return individual objects.
+- State preconditions, native microphone responsibilities, missing raw stop audio
+  reports, exit/error behavior, and nine native labels agree with inspected source.
+- The reference documents build output before preparation JSON, the 15-second
+  socket timeout versus the worker's 40-second stop wait, and acknowledgement
+  versus completion. These are existing limits, not new runtime findings.
+- The embedded launcher passed `/bin/sh -n` on its extracted text. Its prerequisite
+  checks, `cd`, quoted `"$@"`, and `exec` were inspected. The launcher was not
+  executed and no consuming-project integration was run.
+
+An initial audit assertion expected fourteen base recorder fields; AST inspection
+showed thirteen. The audit was corrected and rerun successfully. No product
+change or runtime test was needed to resolve that measurement error.
+
+### Reading-path walkthroughs
+
+| Reader | Path and questions | Self-review result |
+| --- | --- | --- |
+| Consuming-project developer | [README integration](../README.md#use-from-another-project) → [launcher and complete workflow](user-guide.md#consumer-integration) → [CLI contract](cli-reference.md). How do I locate the checkout/interpreter, forward names with spaces, interpret preparation, find/validate output, and close safely? | The copyable launcher checks prerequisites and forwards streams/status without installing or recording. Absolute path handling, human handoff, native audio controls, previous-result identity, partial/unavailable/unknown outcomes, error output, and shutdown acknowledgement are explicit. The consumer does not need source imports or socket knowledge. |
+| Future CLI implementer | [US-017–US-020](user-stories.md#proposed-agent-assisted-capabilities) → [proposed directives](cli-reference.md#proposed-directives) → [format](recording-format.md) → [future acceptance](cli-reference.md#future-implementation-acceptance). What do I implement and how will I know it works? | Each of `list`, `inspect`, `actions`, and `gaps` has a proposed signature, story mapping, source foundations, effects/results, failure and acceptance requirements, and unresolved schema/budget decisions. `actions` preserves record order and clock meaning, exposes context/gaps, and cannot grant replay authority. None is advertised as executable. |
+
+These checks establish documentary coverage, not a working new directive.
+Future implementation still needs parser changes, actual bounded retrieval tests,
+and a real CLI/consumer demonstration. Native control parity additionally needs
+authorized live audio/browser verification.
+
+Structural checks cover all twenty story definitions with eight required fields,
+twenty evidence rows, and twenty CLI surface mappings. The four proposed evidence
+directives are separated from the ten existing commands. Local links/anchors,
+table widths, fences, JSON examples, final newlines, and exact referenced test
+names are checked without importing project modules. The final delivery reports
+the resulting counts and `git diff --check` result.
+
+The change inventory contains Markdown only, including the replacement reference.
+Runtime code, dependencies, data formats, private recordings, and other projects
+are unchanged. `docs/migration.md` is absent in this checkout and remains outside
+the delivery. No application, build, runtime test, browser, microphone, commit,
+or publication is executed for this revision. Historical results and outstanding
+live acceptance above remain unchanged.
 
 ## Recorded implementation evidence — site-agnostic recorder (2026-12-15)
 

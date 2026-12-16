@@ -1,7 +1,10 @@
 # User stories
 
 These stories define the outcomes that Record Flow should provide. The Dock app,
-CLI, and a future MCP server are interfaces to these capabilities.
+CLI, and recording files are surfaces for these capabilities. The CLI is the
+public programmatic interface for consuming applications and agents; see the
+[directive specification](cli-reference.md) and
+[surface coverage matrix](cli-reference.md#user-surface-coverage).
 An implementation change must preserve the documented intent or explicitly
 revise the contract.
 
@@ -42,7 +45,7 @@ Technical names such as `flowName` keep their exact spelling.
 demonstration without affecting my normal browser session.
 
 - **Preconditions:** Install the prerequisites and native app.
-- **Action and interface:** Run `record`. See the [user guide](user-guide.md#first-recording).
+- **Action and interface:** Run [`record`](cli-reference.md#record). See the [user guide](user-guide.md#first-recording).
 - **Behavior:** Open Chrome at `about:blank` and open the Dock app. Reuse an
   available idle session without navigating it. Do not start capture.
 - **Result:** A browser is available for navigation and optional user sign-in.
@@ -59,7 +62,7 @@ demonstration without affecting my normal browser session.
 **Intent:** As a user, I want a recognizable name so that I can find a recording.
 
 - **Preconditions:** No recording is active or being saved.
-- **Action and interface:** Run `record --flow "Example workflow"`. Omit `--flow`
+- **Action and interface:** Run [`record --flow "Example workflow"`](cli-reference.md#record). Omit `--flow`
   to clear the queued name and use automatic timestamped names.
 - **Behavior:** Queue a name for the next Dock start. Do not rename old recordings
   or start capture. Sanitize the name for storage.
@@ -132,6 +135,7 @@ demonstration without affecting my normal browser session.
 
 - **Preconditions:** A recording is active.
 - **Action and interface:** Choose Dock **Pause**.
+  The existing [CLI `pause`](cli-reference.md#pause) lacks native audio coordination.
 - **Behavior:** Stop the native audio segment, finish the browser segment, and enter
   the paused state. Exclude ordinary browser events during the pause.
 - **Result:** The recording stays open without including the paused interval.
@@ -149,6 +153,7 @@ demonstration without affecting my normal browser session.
 
 - **Preconditions:** The recording is paused. The original tab is supported.
 - **Action and interface:** Hide private content, then choose Dock **Resume**.
+  The existing [CLI `resume`](cli-reference.md#resume) lacks native audio coordination.
 - **Behavior:** Discard queued paused events. Start new segments using the same
   recording and selected microphone device.
 - **Result:** Capture continues in the existing output directory.
@@ -164,7 +169,7 @@ demonstration without affecting my normal browser session.
 **Intent:** As a user, I want to know whether the recorder is ready, active, or finished.
 
 - **Preconditions:** Use the Dock app, or a running service for CLI status.
-- **Action and interface:** Inspect the Dock menu or run `status`.
+- **Action and interface:** Inspect the Dock menu or run [`status`](cli-reference.md#status).
 - **Behavior:** Report state, available output path, counts, audio information,
   queued name, and any reported error. Status must not start capture.
 - **Result:** The user can distinguish ready, recording, paused, saved, and partial results.
@@ -180,6 +185,7 @@ demonstration without affecting my normal browser session.
 
 - **Preconditions:** Capture is recording or paused.
 - **Action and interface:** Click the temporary menu-bar **Stop and save recording** icon once.
+  The existing [CLI `stop`](cli-reference.md#stop) does not provide native audio reports.
 - **Behavior:** Stop the microphone, report audio segments, finalize media, and write
   the manifest, summary, and hashes. Wait for the result.
 - **Result:** The Dock reports **Saved**, **Saved — video only**, or **Partial**.
@@ -215,7 +221,7 @@ demonstration without affecting my normal browser session.
 **Intent:** As a user, I want to detect missing, damaged, or inconsistent files.
 
 - **Preconditions:** A local recording directory and FFmpeg/FFprobe are available.
-- **Action and interface:** Run `verify "DIRECTORY"`.
+- **Action and interface:** Run [`verify "DIRECTORY"`](cli-reference.md#verify).
 - **Behavior:** Check format/status, media, timestamps, counts, privacy patterns,
   permissions, artifact inventory, and hashes without rewriting output.
 - **Result:** JSON with `valid: true`, or a nonzero exit and error.
@@ -264,7 +270,7 @@ demonstration without affecting my normal browser session.
 **Intent:** As a user, I want to release the dedicated browser when I finish.
 
 - **Preconditions:** No recording is active, paused, starting, or saving.
-- **Action and interface:** Choose **Close Browser Session**, or run `close`.
+- **Action and interface:** Choose **Close Browser Session**, or run [`close`](cli-reference.md#close).
 - **Behavior:** Request service shutdown, close owned Chrome, and remove its socket.
   The Dock close path also ends the native controller.
 - **Result:** The dedicated browser session ends. Recordings remain on disk.
@@ -283,7 +289,7 @@ demonstration without affecting my normal browser session.
 **Intent:** As a user, I want to detect setup problems before recording.
 
 - **Preconditions:** The Python environment can import the recorder's dependencies.
-- **Action and interface:** Run `doctor`.
+- **Action and interface:** Run [`doctor`](cli-reference.md#doctor).
 - **Behavior:** Report platform, Chrome path check, FFmpeg/FFprobe lookup, native
   build presence, ignored output, and permission guidance.
 - **Result:** Diagnostic JSON and an exit status.
@@ -314,49 +320,53 @@ demonstration without affecting my normal browser session.
 ## Proposed agent-assisted capabilities
 
 These stories do not grant permission to read private recordings. A future
-interface needs explicit access rules. See the [MCP proposal](mcp-design.md).
+CLI extension needs explicit user-authorized data access and bounded output.
+See the [proposed directive contracts](cli-reference.md#proposed-directives).
+No new directive below is available today. Existing native controls remain
+the recording surface until [coordinated CLI controls](cli-reference.md#future-coordinated-native-controls)
+are implemented and separately verified.
 
 ### US-017 — Discover recordings
 
 **Intent:** As a user, I want an agent to find recordings so that I can select evidence.
 
-- **Preconditions:** Future MCP server and authorized local recording root.
-- **Action and interface:** Proposed `list_recordings`.
+- **Preconditions:** Future discovery directive and authorized local recording root.
+- **Action and interface:** Proposed [`list`](cli-reference.md#proposed-list).
 - **Behavior:** Return bounded recording identifiers and minimal metadata.
 - **Result:** An agent can offer available evidence without opening media.
 - **Failures and recovery:** Report unavailable roots and malformed manifests;
   preserve files; prevent access outside the approved root.
 - **Acceptance:** Stable identifiers, bounded pagination, and explicit partial
-  results; no arbitrary filesystem access or automatic capture.
-- **Status:** Proposed. Local directories exist; no list API or MCP verification exists.
+  results; access scoped to the selected root; no automatic capture or media read.
+- **Status:** Proposed. Local directories exist; no discovery CLI or acceptance evidence exists.
 
 ### US-018 — Inspect recording metadata
 
 **Intent:** As a user, I want an agent to describe the evidence available for a recording.
 
-- **Preconditions:** An authorized recording identifier from discovery.
-- **Action and interface:** Proposed `get_recording`.
+- **Preconditions:** An authorized recording directory, discovered or selected by the user.
+- **Action and interface:** Proposed [`inspect DIRECTORY`](cli-reference.md#proposed-inspect).
 - **Behavior:** Return scoped manifest metadata and available artifact descriptions.
 - **Result:** The agent can explain recorded scope, audio mode, and limitations.
 - **Failures and recovery:** Report missing, malformed, or unsupported metadata
   without claiming completeness.
 - **Acceptance:** No media or transcript in default results; bounded responses;
   incomplete metadata cannot be reported as validated output.
-- **Status:** Proposed. Manifests exist; no MCP metadata interface exists.
+- **Status:** Proposed. Manifests exist; no inspection CLI exists.
 
 ### US-019 — Examine supported interactions
 
 **Intent:** As a user, I want an agent to reconstruct the demonstrated procedure.
 
 - **Preconditions:** Authorized structured-data access to a selected recording.
-- **Action and interface:** Proposed `get_recording_actions`.
+- **Action and interface:** Proposed [`actions DIRECTORY`](cli-reference.md#proposed-actions).
 - **Behavior:** Return ordered, paged records with timing and relevant context.
 - **Result:** The agent has evidence for a reconstruction, not executable authority.
 - **Failures and recovery:** Expose missing history, unsupported fields, and read
   errors; do not execute page content or generated actions.
 - **Acceptance:** Preserve order and timestamp meaning; bound responses; distinguish
   recorded actions from inferred steps; require separate permission for replay.
-- **Status:** Proposed. Action files and snapshots exist; MCP retrieval and
+- **Status:** Proposed. Action files and snapshots exist; CLI retrieval and
   end-to-end reconstruction have not been implemented or accepted.
 
 ### US-020 — Identify missing evidence
@@ -364,7 +374,8 @@ interface needs explicit access rules. See the [MCP proposal](mcp-design.md).
 **Intent:** As a user, I want an agent to separate known evidence from assumptions.
 
 - **Preconditions:** Authorized access to a selected recording's metadata and checks.
-- **Action and interface:** Proposed `get_capture_gaps`, alongside metadata and validation.
+- **Action and interface:** Proposed [`gaps DIRECTORY`](cli-reference.md#proposed-gaps),
+  alongside metadata and validation.
 - **Behavior:** Report declared gaps, incomplete states, truncated snapshots,
   unsupported coverage, and the limits of available validation.
 - **Result:** An agent can qualify its account of the workflow.
@@ -372,5 +383,5 @@ interface needs explicit access rules. See the [MCP proposal](mcp-design.md).
   Return explicit uncertainty if files cannot be read.
 - **Acceptance:** A zero declared-gap count cannot become a guarantee that every
   action was captured; successful validation cannot become proof of business success.
-- **Status:** Proposed. Gap metadata exists; comprehensive MCP evidence reporting
+- **Status:** Proposed. Gap metadata exists; comprehensive CLI evidence reporting
   and outcome checks are not implemented.

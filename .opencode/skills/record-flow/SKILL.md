@@ -8,13 +8,18 @@ description: Open or reuse a dedicated site-agnostic Chrome session so a person 
 Use this skill when the user asks to record or demonstrate a browser workflow.
 The user operates the browser. Do not operate it for them.
 
-This is the current agent integration, not an MCP server. The main recorder
+Use the public CLI as the agent integration interface. The main recorder
 uses Selenium with installed Google Chrome. Playwright Codegen is a separate
 optional experiment; do not install or run it for a normal recording.
 
 See the [user guide](../../../docs/user-guide.md) for controls and recovery,
 the [user stories](../../../docs/user-stories.md) for capability contracts, and
 the [recording format](../../../docs/recording-format.md) for evidence limits.
+The [CLI reference](../../../docs/cli-reference.md) defines existing command
+results, errors, and state requirements. A consuming project can invoke the same
+commands through a [thin launcher](../../../docs/user-guide.md#consumer-integration).
+Do not import recorder modules or use private socket/underscore commands.
+Proposed `list`, `inspect`, `actions`, and `gaps` directives do not exist yet.
 
 ## Start
 
@@ -34,6 +39,8 @@ the [recording format](../../../docs/recording-format.md) for evidence limits.
    HTTP/HTTPS website in the original tab. No account or configuration is
    required. Optional website sign-in belongs to the user and should happen
    before capture; no sign-in verification or command rerun is needed.
+   Native app startup can rebuild a stale/missing app. Build messages can precede
+   the final JSON. Do not assume every stdout stream is exactly one JSON object.
 3. Tell the user to right-click **Record Flow** in the Dock and choose **New
    Recording** when ready. Explain that one circular monochrome menu-bar stop
    icon will appear and adapt to the menu bar's light or dark appearance;
@@ -54,6 +61,9 @@ the [recording format](../../../docs/recording-format.md) for evidence limits.
   microphone recording. Those service requests do not coordinate native audio.
   After an interrupted save, inspect status and available evidence before
   retrying. A timed-out request does not establish that the save failed.
+- Handled errors normally use stderr text and a nonzero exit status, not a JSON
+  error envelope. Stop can outlast the client timeout. Inspect the native result,
+  service status, and available files before another state-changing request.
 - Typed input values are not written to action or structure files. The video
   can show visible page content. Tell the user to pause before entering
   sensitive information.

@@ -15,8 +15,8 @@ Use a recording to:
 
 **A recording is evidence, not executable automation.** Record Flow does not
 automatically write a procedure, prove that a business task succeeded, or give
-an agent permission to repeat your actions. Agent analysis through MCP is planned,
-not available in this release.
+an agent permission to repeat your actions. Dedicated CLI evidence-retrieval
+directives are proposed, not available in this release.
 
 ## How it works for you
 
@@ -121,7 +121,29 @@ Choose **New Recording** again to reuse the browser. When finished, use
 ```
 
 Do not use CLI `pause`, `resume`, or `stop` as replacements for native controls
-on a microphone recording. See the [CLI reference](docs/user-guide.md#cli-reference).
+on a microphone recording. See the [CLI reference](docs/cli-reference.md).
+
+## Use from another project
+
+The CLI is the supported programmatic interface. A consuming project can use a
+thin shell launcher to invoke this checkout's CLI with its own virtual environment:
+
+```sh
+./scripts/record-flow.sh record --flow "Daily Bronze Upgrade"
+./scripts/record-flow.sh status
+./scripts/record-flow.sh verify "/absolute/path/to/recording"
+```
+
+These examples assume the consumer has added the
+[example launcher](docs/user-guide.md#consumer-integration); this repository does
+not install it into other projects. The launcher locates Record Flow and forwards
+arguments, output, and exit status. It does not record, sign in, share cookies,
+or install anything. `record` can prepare/reuse Chrome and the app, but the person
+still starts capture with **New Recording** and operates the browser.
+
+Use the [CLI contract](docs/cli-reference.md) for outputs, states, failures, and
+current audio limitations. Proposed `list`, `inspect`, `actions`, and `gaps`
+directives extend the same interface; they are not implemented.
 
 ## Privacy and limits
 
@@ -151,7 +173,7 @@ Microphone permission is requested only for an audio-enabled start.
 | [User guide](docs/user-guide.md) | Install, operate, and troubleshoot the utility |
 | [Recording format](docs/recording-format.md) | Interpret files, timestamps, and evidence limits |
 | [Architecture](docs/architecture.md) | Understand components, dependencies, and state changes |
-| [Proposed MCP design](docs/mcp-design.md) | Plan a future agent interface; no MCP server exists yet |
+| [CLI reference](docs/cli-reference.md) | Integrate through existing directives and distinguish proposed extensions |
 | [Validation evidence](docs/record-flow-validation.md) | Distinguish verified behavior from remaining checks |
 | [Record Flow skill](.opencode/skills/record-flow/SKILL.md) | Assist a human operator through the current interface |
 

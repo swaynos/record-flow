@@ -2,7 +2,8 @@
 
 This document explains the current recorder. Read the [user guide](user-guide.md)
 for operation and the [user stories](user-stories.md) for intended outcomes.
-The [MCP interface](mcp-design.md) is a proposal, not an installed component.
+The [CLI reference](cli-reference.md) specifies the public programmatic interface
+and separates current directives from proposed extensions.
 
 ## Components and dependencies
 
@@ -186,9 +187,25 @@ inspect state and define their own retry contract rather than assume replay is s
 
 ## Interfaces and private state
 
-The public CLI is documented in the [user guide](user-guide.md#cli-reference).
+Consumers and agents call the public CLI, optionally through a
+[thin launcher](user-guide.md#consumer-integration):
+
+```text
+Consumer / agent -> consumer launcher -> Record Flow CLI -> Python service
+Person -> native Dock/menu-bar controls -> Python service
+                      |
+                 Native microphone segments -> finalization
+```
+
+The launcher only locates the checkout and forwards commands, streams, and exit
+status. It does not own browser capture, dependency installation, or authentication.
+The native controller owns microphone selection, sample capture, and audio-segment
+reports; it is not interchangeable with a raw service request. A person operates
+the website. CLI access does not grant browser-automation or microphone authority.
+
+The public CLI is documented in the [CLI reference](cli-reference.md).
 There is no public start/audio-selection/recover CLI. Underscore-prefixed commands
-and internal socket requests are not an MCP interface.
+and internal socket requests are not supported consumer interfaces.
 
 The private Unix socket accepts newline-delimited JSON requests with a `command`.
 Responses have an `ok` boolean with either `result` or `error`.
@@ -211,9 +228,19 @@ Do not inspect or publish private state as part of documentation or diagnostics.
 ## Compatibility and future interfaces
 
 This delivery documents existing behavior without changing code, dependencies,
-recording format, or control permissions. New tools must preserve explicit
+recording format, or control permissions. New directives must preserve explicit
 capture intent, local privacy, state safety, and truthful partial-result reporting.
 
-MCP development must bridge the native audio lifecycle before exposing coordinated
+Future CLI development must bridge the native audio lifecycle before exposing coordinated
 recording controls. Wrapping CLI `pause`/`resume`/`stop` alone is not sufficient.
-See [the proposed capability contracts](mcp-design.md#candidate-capabilities).
+See [future coordinated controls](cli-reference.md#future-coordinated-native-controls).
+
+Proposed `list`, `inspect`, `actions`, and `gaps` directives should build on local
+files without adding a database or separate service by default. Their data
+contracts must retain evidence limits, bounded retrieval, explicit partial/unknown
+results, and safe artifact resolution. Existing `verify` accepts directory paths;
+do not misdescribe the CLI as an approved-root sandbox. Consumers should use the
+public results rather than couple to socket messages or private status files.
+CLI responses have no independent schema version today; saved-format versioning
+does not imply response compatibility. Update reference, stories, and tests
+together when implementing an interface change.
