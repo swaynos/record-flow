@@ -8,6 +8,14 @@ description: Open or reuse a dedicated site-agnostic Chrome session so a person 
 Use this skill when the user asks to record or demonstrate a browser workflow.
 The user operates the browser. Do not operate it for them.
 
+This is the current agent integration, not an MCP server. The main recorder
+uses Selenium with installed Google Chrome. Playwright Codegen is a separate
+optional experiment; do not install or run it for a normal recording.
+
+See the [user guide](../../../docs/user-guide.md) for controls and recovery,
+the [user stories](../../../docs/user-stories.md) for capability contracts, and
+the [recording format](../../../docs/recording-format.md) for evidence limits.
+
 ## Start
 
 1. Run the existing Selenium recorder. Include `--flow "NAME"` only when the
@@ -29,8 +37,10 @@ The user operates the browser. Do not operate it for them.
 3. Tell the user to right-click **Record Flow** in the Dock and choose **New
    Recording** when ready. Explain that one circular monochrome menu-bar stop
    icon will appear and adapt to the menu bar's light or dark appearance;
-   clicking it stops and saves. Pause and Resume are in the Dock menu. The Dock
-   menu will report whether the result was saved or partial.
+   clicking it stops and saves. Pause and Resume are in the Dock menu. Ask the
+   user to select **Audio Input** before starting: **None — video only**,
+   **System Default**, or a named microphone. The Dock menu reports whether
+   the result was saved or partial. Narration stays separate from video.
 4. End the turn. Do not poll the browser or recorder while the user operates
    the browser. Do not click, type, navigate, or change tabs for the user.
 
@@ -40,6 +50,10 @@ The user operates the browser. Do not operate it for them.
   from the temporary menu-bar icon. Do not create a second start or stop.
 - If the Dock menu reports microphone denial, browser loss, or a partial result,
   report it accurately. Do not retry or replay actions automatically.
+- Do not replace native controls with CLI `pause`, `resume`, or `stop` on a
+  microphone recording. Those service requests do not coordinate native audio.
+  After an interrupted save, inspect status and available evidence before
+  retrying. A timed-out request does not establish that the save failed.
 - Typed input values are not written to action or structure files. The video
   can show visible page content. Tell the user to pause before entering
   sensitive information.
@@ -65,7 +79,8 @@ After the user says the flow is complete:
 
 3. Report the local output path, flow name, duration, action/snapshot counts,
    microphone state, capture gaps, and validation result. Do not claim success
-   when a file is missing, invalid, or incomplete.
+   when a file is missing, invalid, or incomplete. `valid: true` does not prove
+   complete interaction coverage, speech audibility, or website task success.
 4. For another flow, use **New Recording** again. The same browser session
    is reused across websites; website state remains available while it is open.
 5. Close the browser session only when the user asks:

@@ -1,12 +1,135 @@
 # Record Flow validation
 
-## Current acceptance — site-agnostic recorder (2026-12-15)
+This document associates the [user stories](user-stories.md) with existing
+evidence. It is not a claim that tests were rerun for each documentation edit.
+Implementation status and verification scope are separate.
+
+## Current verification summary
+
+The evidence below was recorded on **2026-12-15**. The documentation update
+does not run the application, tests, builds, or recording fixtures.
+
+| Area | Recorded evidence | Limit |
+| --- | --- | --- |
+| Python regressions | 51 tests passed; final recorded run: 18.214 seconds | Includes mocks and headless local Chrome, not complete live UI acceptance |
+| Native build | Built and locally signed | Not packaged installation or notarization acceptance |
+| Error-level lint and patch checks | Passed in the implementation work | Not a fresh runtime test |
+| Real microphone stream | 6.7 seconds; mono 48 kHz, 16-bit PCM; 321,600 sample frames | No speech audibility or paused narration review |
+| Decode and validation | 79 audio frames reported by FFprobe; full separate FFmpeg audio decode; recorder and CLI `verify` passed | Stream integrity is not perceptual synchronization |
+| Native fixture shutdown | Exit code 0; controller absent; socket removed | Disposable fixture, not all shutdown paths |
+| Playwright Codegen | Parser/session evidence only | Main integration gate unpassed |
+
+## User story coverage
+
+These are source references and previously recorded results. References to tests
+identify what can be checked; they do not imply a fresh execution.
+
+| Story | Evidence source | Established scope and remaining limits |
+| --- | --- | --- |
+| US-001 | `SiteAgnosticTests` in [test_site_agnostic.py](../tests/test_site_agnostic.py); native fixture | Blank credential-free startup and browser health contracts; not every native startup path |
+| US-002 | `test_automatic_dock_launch_clears_stale_name_without_starting_capture`, `test_explicit_cli_name_is_queued_for_dock_start` in [test_record_flow.py](../tests/test_record_flow.py) | Queued/automatic names; safe naming and separate-directory tests also exist |
+| US-003 | Audio metadata/input-loss tests in [test_record_flow.py](../tests/test_record_flow.py); native microphone check | Concrete selection and real System Default stream; live selection lockout and OS indicator checks remain unverified for current acceptance |
+| US-004 | `test_internal_page_rejected_before_creating_recording`; native microphone check | Supported-page requirement and actual Dock start; no claim of all sites |
+| US-005 | `test_cross_origin_reload_redirect_spa_and_pause_reuse` | Real headless Chrome on two local origins; two unrelated public sites not demonstrated |
+| US-006 | `test_two_flows_with_pause_privacy_video_and_structure`, `test_stop_while_paused_discards_events_across_next_flow` | Automated pause/event/media checks; real microphone pause exclusion/release unverified |
+| US-007 | Cross-origin/pause test and two-flow test | Automated resume and event discard; live narrated resume/synchronization unverified |
+| US-008 | Status/health tests in [test_record_flow.py](../tests/test_record_flow.py); [service source](../src/record_flow.py) | Status fields and ready-versus-live distinction; no independent OS microphone guarantee |
+| US-009 | [test_microphone_stream.py](../tests/macos/test_microphone_stream.py), successful recorded run | Native Dock start, menu-bar stop, saved media, decoding; no pause or human playback in that run |
+| US-010 | `openLastRecording` in [native source](../native/RecordFlow/main.swift); known fixture output | Finder/files implementation inspected; no built-in library/player or current paired playback review |
+| US-011 | Validator tests and successful independent CLI `verify` in microphone run | Supported status, media, inventory, counts, hashes, permissions; not task success |
+| US-012 | Two-flow and cross-origin reuse tests | Multiple validated outputs in one local-fixture browser session |
+| US-013 | Browser closure, controller loss, unsupported navigation, and audio-loss tests | Partial preservation paths; no general repair API |
+| US-014 | Native microphone fixture closure | Fixture exit code 0, absent controller and socket; CLI acknowledgement alone is weaker |
+| US-015 | Recorded `doctor` and `_desktop-info`; [CLI source](../src/record_flow.py) | Local diagnostics and checkout-owned paths; `ready` excludes native-build and ignored-output checks |
+| US-016 | [Format reference](recording-format.md), artifact/privacy/validator source | Documentary contract and filtering logic; no automatic media privacy or outcome review |
+| US-017 | Local directory/manifest foundation only | Proposed; no discovery/MCP API or acceptance evidence |
+| US-018 | Manifest foundation only | Proposed; no MCP metadata API or acceptance evidence |
+| US-019 | Action/snapshot file foundation only | Proposed; no MCP retrieval or accepted end-to-end reconstruction |
+| US-020 | Gap metadata and validator foundation only | Proposed; no comprehensive MCP coverage-report interface |
+
+## Outstanding acceptance
+
+The previously proposed broader live acceptance includes two recordings on
+unrelated public websites in one session, cross-origin navigation, video-only
+and narrated modes, local playback, paused-action/media exclusion, microphone
+release, and clean shutdown. These checks remain unverified; they are not
+authorized or required to be run as part of this documentation-only update.
+
+In particular, the stream check does not establish speech audibility, paused
+narration exclusion, perceptual synchronization, OS microphone-indicator behavior,
+or complete coverage. Existing source/tests are not substitutes for those live claims.
+
+## Verification procedures
+
+For future authorized implementation verification, from the checkout root:
+
+```sh
+.venv/bin/python -B -m unittest discover -s tests -v
+```
+
+This suite includes headless disposable Chrome fixtures. It is not a native
+desktop or real microphone acceptance run.
+
+The opt-in native checks below require explicit authorization:
+
+```sh
+.venv/bin/python -B tests/macos/test_record_flow_ui.py
+.venv/bin/python -B tests/macos/test_microphone_stream.py
+```
+
+The full native UI harness requires Accessibility, input-event, screen-capture,
+and microphone permissions. It exercises real native controls and uses screenshots.
+It has an independent capture watchdog. Outputs stay in ignored `.build/record-flow-ui-*`.
+
+The short microphone check records real input on a disposable local page using
+System Default, actual Dock start, and menu-bar stop. Close existing Record Flow
+sessions first. It rebuilds the UI helper, validates files, fully decodes audio
+without listening or transcription, and closes its fixture/controller.
+It requires Accessibility, input-event, and microphone authorization, but takes
+no desktop screenshots. It uses a separate watchdog and saves private evidence
+under ignored `recordings/mic-check-*`. It does not test paused narration.
+
+The normal recorder itself does not need desktop screen-capture permission.
+Do not run either native harness merely to check documentation.
+
+## Documentation review — 2026-12-15
+
+This is a documentation-only self-review, not an independent user study or
+new product acceptance run.
+
+| Reader | Reading path and questions checked | Result |
+| --- | --- | --- |
+| New user | [README](../README.md) → [first recording](user-guide.md#first-recording) → [failure guidance](user-guide.md#failure-and-recovery). What is the utility for? What must I install? What starts capture? Where are files? How do I validate and close? | The purpose precedes installation. The procedure covers preparation, optional sign-in/audio, native start/pause/resume/stop, Finder, verification, paired media, reuse, and closure. No source reading is required. |
+| Maintainer | [Architecture](architecture.md) → [format](recording-format.md) → [Codegen](codegen-prototype.md). Why Selenium? Is Chrome bundled? Which component records audio? Why Playwright? | Dependency responsibilities and source paths are explicit. Installed Chrome, native microphone handling, and the separate optional experiment are distinguished. Current and historical evidence are separate. |
+| MCP developer | [Stories](user-stories.md) → [state reference](architecture.md#state-reference) → [candidate tools](mcp-design.md#candidate-capabilities) → [evidence semantics](recording-format.md#validation-and-evidence-limits). What exists? What is missing? What requires human action? | Twenty stable stories map to current capabilities and proposed tools. The native audio bridge, authority/access rules, bounded retrieval, unknown outcomes, and missing APIs are identified rather than presented as implemented. |
+
+Static checks performed for this update:
+
+- Resolve local Markdown links and section anchors. Check table widths and
+  balanced code fences. Parse the three fenced JSON examples.
+- Check all 20 unique story identifiers, required story fields, and evidence
+  rows. Check all 14 unique proposed MCP tools and their story references.
+  US-005 is deliberately human browser activity, not an agent navigation tool.
+- Inspect the CLI parser with Python's AST: all 10 public commands and three
+  named options have guide entries. Match nine native control/input labels.
+- Check the six exact test-method references against parsed test source.
+  No project module is imported and no test is executed by these checks.
+- Compare manifest/event/snapshot names, clock units, readiness scope, native
+  audio coordination, and the existing 100 ms alignment check with source.
+- Run `git diff --check` and inspect the tracked/untracked change inventory.
+  The update contains only Markdown documentation. `docs/migration.md` is excluded.
+
+The documentation describes unimplemented MCP work but does not implement it.
+No runtime code, dependency, recording, or original source project is changed.
+No commit or publication is part of this update.
+
+## Recorded implementation evidence — site-agnostic recorder (2026-12-15)
 
 **Status: automated checks and real microphone-stream validation pass;
 broader human-reviewed acceptance remains unverified.**
 
-The earlier application-specific results below are historical only. The current
-acceptance requires two fresh recordings in one dedicated browser session on
+The earlier application-specific results below are historical only. The broader
+acceptance proposal called for two fresh recordings in one dedicated browser session on
 unrelated public websites, without sign-in, including active cross-origin
 navigation. One recording must be video-only and one must contain microphone
 narration. Both must pass `verify`, local playback and pause exclusion checks.
@@ -31,15 +154,16 @@ The native application was rebuilt and signed successfully after generalizing
 its browser-session terminology. Final live acceptance and source-removal
 eligibility are **not established** by this build.
 
-Latest full suite: `.venv/bin/python -B -m unittest discover -s tests -v`
+An earlier full suite: `.venv/bin/python -B -m unittest discover -s tests -v`
 passed **51 tests in 19.654 seconds**. This includes real headless Chrome on
 two local origins, redirects, reloads, History API routes, pause across origins,
 collector reinjection, and two validated outputs from the same browser session.
 The previous 94-test count included the removed EA/Gmail adapter-only tests;
 it is not the applicable site-independent baseline.
 
-Final prerequisites: `doctor` returned `ready: true`, including the built native
-app, Chrome, FFmpeg/FFprobe and ignored outputs. `_desktop-info` reported the
+Final prerequisites: `doctor` returned `ready: true` and separately reported
+the native app directory and ignored outputs as present. Its aggregate readiness
+checks covered macOS, Chrome, and FFmpeg/FFprobe. `_desktop-info` reported the
 standalone project and `record-flow/service` state paths only. Error-level lint
 passed for the runtime, capture package and changed Python tests. One earlier
 lint invocation incorrectly inferred a real WebDriver method on a mock in the
@@ -92,11 +216,16 @@ source removal remains blocked. No original source was removed.
 
 ## Historical validation before the site-agnostic correction
 
+Everything in this section describes the earlier implementation, including its
+panel, authentication, meter, test counts, and intermediate failures. These
+features and results are not the current product contract. They are retained
+to preserve negative evidence and the reasons for previous changes.
+
 **Date:** 2026-12-11  
 **Status:** Automated checks and live meter/synchronization checks pass; live
 Pause/Resume behavior remains unverified.
 
-## Automated checks
+### Historical automated checks
 
 | Check | Result | Evidence |
 | --- | --- | --- |
@@ -118,7 +247,7 @@ The controlled synchronization-boundary test accepts an 80 ms segment-start
 offset and rejects 101 ms. It checks the acceptance logic with controlled
 timestamps; it is **not** a live microphone synchronization result.
 
-## Live microphone acceptance — pending
+### Historical live microphone acceptance — pending
 
 The dedicated authenticated browser and native control panel were opened with
 the flow name **Microphone synchronization test**. The user tried the panel

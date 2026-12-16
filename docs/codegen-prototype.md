@@ -4,6 +4,62 @@
 gate has **not** passed. Keep the Selenium/Chrome DevTools recorder as the
 baseline.
 
+## Why this experiment exists
+
+Record Flow uses Selenium for its main recording workflow.
+This separate Playwright experiment investigates whether generated browser
+actions can provide useful structured steps for later workflow analysis.
+It does not replace the recorder or automatically turn a demonstration into
+accepted automation.
+
+**Playwright is not required to use the main recorder.** Both paths currently
+use installed Google Chrome, but they have separate sessions, outputs, and limits.
+See the [architecture](architecture.md) for the main implementation.
+
+| Capability | Main recorder | Codegen prototype |
+| --- | --- | --- |
+| Browser connection | Selenium / ChromeDriver | Optional Playwright CLI, Chrome channel |
+| Status | Main implementation; live limits remain documented | Experimental; integration gate unpassed |
+| Website scope | Supported HTTP/HTTPS pages | Initial URL must match an approved loopback origin |
+| Viewport video | Yes | No |
+| Microphone commentary | Optional, separate WAV | No |
+| Interaction evidence | Observed events and selected structure | Supported generated action/locator subset |
+| Structure snapshots | Yes | No |
+| Integrated pause/resume | Implemented; current live microphone checks remain pending | Not implemented |
+| Required for normal use | Yes | No |
+
+Source locations:
+
+- [codegen.py](../src/recording/codegen.py): parse and sanitize generated Python.
+- [codegen_session.py](../src/recording/codegen_session.py): launch the optional
+  CLI, manage temporary source, and save experimental artifacts.
+- [test_codegen.py](../tests/test_codegen.py): parser/session/validator contracts.
+
+## Run the experiment
+
+Use only a disposable local fixture. Install Playwright separately and make its
+`playwright` executable available through `PATH` or `PLAYWRIGHT_CLI`.
+Do not use another project's browser installation. This is not part of the
+normal installation procedure.
+
+With your local fixture already serving at the example address:
+
+```sh
+.venv/bin/python src/record_flow.py codegen \
+  --flow "Local fixture" --url "http://127.0.0.1:18765/" \
+  --allow-origin "http://127.0.0.1:18765"
+.venv/bin/python src/record_flow.py verify-codegen "recordings/CODEGEN DIRECTORY"
+```
+
+Replace the address and output directory as needed. The fixture server is a
+prerequisite; this command does not start one. Operate the Codegen browser
+yourself, then close it to sanitize and save. Repeat `--allow-origin` for more
+approved loopback origins. The initial origin check is not a navigation sandbox.
+Do not enter credentials or private information.
+
+Unlike main recordings, output consists of `manifest.json`, `flow.json`, and
+`summary.md`. Use `verify-codegen`, not `verify`, for these files.
+
 ## Implemented
 
 - Uses the public `playwright codegen` CLI with its documented `--output`,
@@ -26,7 +82,13 @@ baseline.
 sanitized action/locator subset passed local validation. It does **not** mean
 that page outcomes were observed or that the user's task succeeded.
 
-## Stage 1 capability check
+## Historical Stage 1 capability check
+
+The following results are retained research evidence, not a fresh dependency
+check or the current project's test count. The managed browser package and
+browser-tool limitations describe the research environment, not a runtime
+dependency of Record Flow. The current standalone suite's recorded count is
+51; see [validation evidence](record-flow-validation.md).
 
 | Capability | Result |
 | --- | --- |
@@ -44,7 +106,7 @@ that page outcomes were observed or that the user's task succeeded.
 These results do not satisfy the plan's full integration gate. This prototype
 must not replace the existing recorder.
 
-## Blind local-fixture recall check
+## Historical blind local-fixture recall check
 
 The fixture was a disposable local page only. One agent operated it through the
 managed browser tools without inspecting a saved capture. A second agent
@@ -67,7 +129,7 @@ capture test. More complete recall needs timestamped target attributes,
 before/after checkbox state, and URL/frame context. The note and notification
 outcomes also need independent fixture evidence.
 
-## Installed Playwright CLI recorder probe
+## Historical installed Playwright CLI recorder probe
 
 A separate probe used the installed Playwright CLI's `recording-start` and
 `recording-stop` commands in a named session. This is distinct from the

@@ -1,11 +1,61 @@
-# record-flow
-A macOS utility for recording narrated browser workflows with viewport video, microphone audio, and privacy-filtered interaction logs
+# Record Flow
 
-## Install
+Record Flow is a macOS utility for demonstrating a task in a web browser.
+Perform the task yourself. Record Flow captures the visible website, supported
+browser interactions, and optional microphone commentary.
 
-Requires macOS, Google Chrome, Python `3.15.2` (see `.python-version`),
-FFmpeg/FFprobe on `PATH`, and Apple's Swift command-line tools for the native
-build. From this repository:
+Use a recording to:
+
+- Explain a procedure to another person.
+- Document a recurring workflow.
+- Demonstrate a problem and the actions that produced it.
+- Explain your decisions with spoken commentary.
+- Give an AI agent evidence to review before it develops automation.
+- Compare different ways to complete a task.
+
+**A recording is evidence, not executable automation.** Record Flow does not
+automatically write a procedure, prove that a business task succeeded, or give
+an agent permission to repeat your actions. Agent analysis through MCP is planned,
+not available in this release.
+
+## How it works for you
+
+1. Open a dedicated browser session.
+2. Navigate to your website. Sign in if necessary, before capture.
+3. Select video only or a microphone.
+4. Start recording from the Record Flow Dock menu.
+5. Demonstrate your workflow. Pause and resume from the Dock menu as needed.
+6. Stop and save with the temporary menu-bar stop icon.
+7. Review and validate the local files.
+
+The browser stays open between recordings. You can demonstrate workflows across
+HTTP/HTTPS websites without configuring a specific website or account.
+Record Flow does not include a browser. It uses **Google Chrome installed on your
+Mac**, with an isolated temporary profile instead of your normal Chrome profile.
+
+## What you receive
+
+Each recording has its own directory under the ignored `recordings/` directory.
+
+| File | What it provides |
+| --- | --- |
+| `browser.mp4` | Video of the browser viewport: the visible website area |
+| `commentary.wav` | Optional microphone audio, separate from the video |
+| `actions.jsonl` | Filtered records of supported interactions |
+| `snapshots/*.json` | Filtered page structure, not a full page archive |
+| `manifest.json` | Recording status, metadata, capture gaps, and file hashes |
+| `summary.md` | A short technical capture summary, not a generated procedure |
+
+Some recordings also retain media segments and assembly files. See the
+[recording format](docs/recording-format.md) before processing or sharing files.
+
+## Requirements and installation
+
+Use macOS with Google Chrome, Python `3.15.2` (the current
+[project pin](.python-version)), FFmpeg/FFprobe on `PATH`, and Apple's Swift
+command-line tools. A microphone is optional.
+
+From this checkout:
 
 ```sh
 python -m venv .venv
@@ -14,143 +64,104 @@ python -m venv .venv
 .venv/bin/python src/record_flow.py doctor
 ```
 
-This utility is standalone and site-agnostic. Record human-operated workflows
-on HTTP/HTTPS websites, including navigation between domains. No account,
-credentials, `.env`, or website configuration is required.
+Make sure `python` selects the project Python version before creating the
+environment. The developer requirements include the runtime requirements and
+Pylint. For a runtime-only environment, use `requirements.txt` instead.
 
-## Open a website and record
+Read each `doctor` check. Its `ready` field checks macOS, Chrome, FFmpeg, and
+FFprobe. It does **not** include every reported diagnostic, such as the native
+build or ignored output. It does not test microphone permission.
+
+The main recorder uses Selenium. Playwright is **not required**.
+See [architecture and dependencies](docs/architecture.md).
+
+## First recording
+
+Prepare the browser and Dock application:
 
 ```sh
 .venv/bin/python src/record_flow.py record
-# Optional name for the next Dock recording:
+# Optional: queue a name for the next recording.
 .venv/bin/python src/record_flow.py record --flow "Example workflow"
 ```
 
-This opens a dedicated visible Chrome session at `about:blank` and the native
-**Record Flow** Dock app, or reuses the open session without navigating it.
-It does not start capture. Navigate to any HTTP/HTTPS website in the original
-tab before choosing **New Recording**. Browser-internal pages are unsupported;
-trying to start there leaves capture off and explains what to do next.
+**`record` prepares the session. It does not start capture.** An existing idle
+session is reused without changing its page. A new session opens at `about:blank`.
 
-Website sign-in is optional and entirely user-controlled. If needed, sign in
-before starting capture or pause before sensitive activity. There is no
-recorder-owned login, credential handling, cookie export, or authentication
-verification. Selenium uses an isolated temporary profile, not your personal
-Chrome profile. Website state lasts for the open session; persistence after
-closing Chrome is not promised.
+1. Navigate to an HTTP/HTTPS website in the original Chrome tab.
+2. Sign in if needed.
+3. Right-click **Record Flow** in the Dock.
+4. Under **Audio Input**, choose **None — video only**, **System Default**, or a
+   named microphone.
+5. Choose **New Recording**. For microphone capture, approve the macOS prompt
+   if one appears.
+6. Wait for the circular menu-bar stop icon before demonstrating the task.
+7. Use **Pause** and **Resume** in the Dock menu when needed.
+8. Click the menu-bar stop icon once. Wait for saving to finish.
+9. Check **Last recording** in the Dock menu. Expect **Saved** or
+   **Saved — video only**. Treat **Partial** as an incomplete or unconfirmed result.
+10. Choose **Show recording in Finder**.
 
-Right-click the Dock icon and select **Audio Input**:
-
-- **None — video only** never requests microphone permission or writes audio.
-- **System Default** resolves the current default input at recording start.
-- A named input selects that specific device; a missing device stays unavailable.
-
-Selection is remembered, disabled during capture and pause, and held constant
-across Pause/Resume. Input loss preserves partial output instead of silently
-switching devices. Microphone permission is requested only when starting an
-audio-enabled recording; approve macOS privacy prompts yourself.
-
-Choose **New Recording** in the Dock menu to start. Use **Pause** and **Resume**
-there, and click the temporary circular menu-bar stop icon to stop and save.
-The icon adapts to light/dark menu bars and disappears when idle. The Dock menu
-reports **Saved**, **Saved — video only**, or **Partial**, and offers
-**Show recording in Finder**. There is no persistent control panel.
+Check status and validate the reported output:
 
 ```sh
 .venv/bin/python src/record_flow.py status
 .venv/bin/python src/record_flow.py verify "recordings/RECORDING DIRECTORY"
+```
+
+Review video and optional audio locally. `browser.mp4` does not contain the
+microphone track. Use a player that can load `commentary.wav` as an external
+audio track.
+
+Choose **New Recording** again to reuse the browser. When finished, use
+**Close Browser Session** in the Dock menu, or:
+
+```sh
 .venv/bin/python src/record_flow.py close
 ```
 
-The browser session stays open between flows and websites. Close it only when finished,
-using `close` or **Close Browser Session** in the Dock menu.
+Do not use CLI `pause`, `resume`, or `stop` as replacements for native controls
+on a microphone recording. See the [CLI reference](docs/user-guide.md#cli-reference).
 
-## Output and privacy
+## Privacy and limits
 
-New recordings are local under this checkout's ignored `recordings/`. Each flow
-contains `browser.mp4`, `actions.jsonl`, sanitized structure snapshots, and a
-manifest with artifact hashes and audio-selection metadata. Microphone flows also
-contain `commentary.wav`. Directories are owner-only `0700`; files are `0600`.
+- Files stay local. New recording directories use owner-only permissions:
+  directories `0700`, files `0600`. These permissions are not encryption.
+- Capture is limited to the dedicated Chrome viewport. It excludes the desktop,
+  browser toolbar, and system audio.
+- Structured records omit typed values and filter URLs and display text.
+  **Video can still show private content. Audio can contain private speech.**
+- Pause before sensitive work. Wait for pause to complete. Hide private content
+  before resuming. Filtering is not a guarantee that all sensitive data is removed.
+- Capture follows the original tab. New tabs, browser-internal pages, arbitrary
+  embedded frames, and very short-lived pages are not fully supported.
+- A valid file set does not prove complete interaction coverage. Review reported
+  capture gaps and truncated snapshots.
+- Website state is available during the open session. Persistence after closure
+  is not promised. Record Flow does not import your personal Chrome session.
 
-Capture is limited to the dedicated Chrome page viewport: no desktop, toolbar,
-or system audio. Structured output omits typed values and URL query/fragment
-data. Video can still show private page content: pause before sensitive work.
-Unsupported frames and capture gaps are reported, not silently treated as complete.
-Capture follows the original browser tab; new tabs, browser-internal pages, and
-arbitrary iframe contents are not fully supported. The collector is reinstalled
-after navigation; very short-lived pages or actions before installation may be
-missed. Site-agnostic does not mean every website or browser surface is guaranteed.
+The normal recorder does not need desktop screen-capture permission.
+Microphone permission is requested only for an audio-enabled start.
 
-Video and narration are separate files. `browser.mp4` has no embedded audio;
-for narrated playback, open it with `commentary.wav` as an external audio track
-in a suitable local player. Review narration locally; there is no need to upload it.
+## Documentation
 
-Private state defaults to `~/.local/state/record-flow/` (or beneath
-`XDG_STATE_HOME`): `service/` contains socket/status/log/lock files, `codegen/`
-holds the separate experimental Codegen profile and temporary exports.
-`XDG_STATE_HOME` is the only state-location override; no `.env` is loaded.
-Legacy cookie files, if present, are unused and are not read, moved, or removed.
-Do not inspect or share private state or logs.
+| Document | Use it to |
+| --- | --- |
+| [User stories](docs/user-stories.md) | Understand capabilities and acceptance criteria |
+| [User guide](docs/user-guide.md) | Install, operate, and troubleshoot the utility |
+| [Recording format](docs/recording-format.md) | Interpret files, timestamps, and evidence limits |
+| [Architecture](docs/architecture.md) | Understand components, dependencies, and state changes |
+| [Proposed MCP design](docs/mcp-design.md) | Plan a future agent interface; no MCP server exists yet |
+| [Validation evidence](docs/record-flow-validation.md) | Distinguish verified behavior from remaining checks |
+| [Record Flow skill](.opencode/skills/record-flow/SKILL.md) | Assist a human operator through the current interface |
 
-## Experimental Codegen
+## Development and experiments
 
-Install Playwright separately and expose its `playwright` CLI through `PATH` or
-`PLAYWRIGHT_CLI`; this utility does not use another project's browser installation.
-For a disposable local page only:
+See the [verification procedures](docs/record-flow-validation.md#verification-procedures).
+Some native checks record real microphone audio or take screenshots. Run them
+only with explicit authorization. Previous results are not a fresh test run.
 
-```sh
-.venv/bin/python src/record_flow.py codegen \
-  --flow "Local fixture" --url "http://127.0.0.1:18765/" \
-  --allow-origin "http://127.0.0.1:18765"
-.venv/bin/python src/record_flow.py verify-codegen "recordings/CODEGEN DIRECTORY"
-```
-
-Operate the Codegen browser yourself, then close it to sanitize and save.
-The initial origin must be explicitly approved and loopback-only; this is not
-a navigation sandbox. Do not use credentials or private data. Raw generated
-source is temporary, private, never executed, and removed after parsing.
-Codegen does not supply synchronized narration, action timing, snapshots, or
-observed action success. Its full integration gate remains unpassed; see
-[prototype status](docs/codegen-prototype.md).
-
-## Verification
-
-```sh
-.venv/bin/python -B -m unittest discover -s tests -v
-.venv/bin/python -B tests/macos/test_record_flow_ui.py
-```
-
-The native test uses a disposable local Selenium fixture. It requires
-user-authorized Accessibility, input-event, screen-capture, and microphone
-permissions. It exercises real Dock/menu-bar controls, audio modes, failure
-recovery, and session reuse, with an independent capture watchdog. Disposable
-recordings/screenshots stay under ignored `.build/record-flow-ui-*`.
-The normal recorder does not require desktop screen-capture permission.
-
-For an explicitly authorized, unattended real-microphone stream check:
-
-```sh
-.venv/bin/python -B tests/macos/test_microphone_stream.py
-```
-
-Close existing Record Flow sessions first. This opt-in check uses a disposable
-local browser page, the actual Dock/menu-bar controls and System Default input.
-It records a short sample, validates the recording and fully decodes the WAV
-without playback or transcription, then closes its controller and browser.
-An independent watchdog bounds capture. It requires macOS Accessibility,
-input-event and microphone authorization; it does not take desktop screenshots.
-Private artifacts stay under ignored `recordings/mic-check-*`.
-Stream validity does not establish speech audibility, pause exclusion or sync.
-
-See [historical validation](docs/record-flow-validation.md).
-Historical results are not fresh acceptance.
-
-## Migration and Dock shortcut
-
-Old recordings and private state from any prior checkout are deliberately left
-untouched. Do not copy credentials, cookies, profiles, locks, or logs to migrate.
-The normal recorder does not import old website sessions. The bundle identifier is
-`com.recordflow.app`; macOS permissions must be verified after rebuilding. Quit
-any old controller before starting this build.
-If a kept-in-Dock icon points to the old app, remove that shortcut and keep
-this checkout's `.build/RecordFlow.app` instead.
+[Playwright Codegen](docs/codegen-prototype.md) is a separate, optional experiment
+for local fixtures. It exports a limited set of generated actions. It does not
+provide the main recorder's video, microphone audio, or integrated pause/resume.
+Its integration gate has not passed.
